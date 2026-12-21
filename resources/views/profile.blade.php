@@ -1,0 +1,50 @@
+@extends('layouts.app')
+@section('title', 'My Record - SeniorConnect')
+
+@section('content')
+<div class="sc-card bg-white p-4 p-md-5" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bolder mb-0">My Senior Citizen Record</h4>
+            <small class="text-secondary">Keep your personal details up to date without visiting the office.</small>
+        </div>
+        <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">Active</span>
+    </div>
+
+    <form method="POST" action="{{ route('profile.update') }}">
+        @csrf
+        @method('PUT')
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Full Name</label>
+                <input name="name" type="text" class="form-control rounded-3" value="{{ old('name', $user['name']) }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Senior Citizen ID</label>
+                <input name="senior_id" type="text" class="form-control rounded-3" value="{{ old('senior_id', $user['senior_id'] ?? '') }}" required>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Contact Number</label>
+                <input name="contact" type="text" class="form-control rounded-3" value="{{ old('contact', $user['contact'] ?? '') }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold">Email (Read-Only)</label>
+                <input type="email" class="form-control rounded-3 bg-light" value="{{ $user['email'] }}" readonly>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label small fw-bold">Address</label>
+            <input name="address" type="text" class="form-control rounded-3" value="{{ old('address', $user['address'] ?? '') }}" required>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-sc-primary px-4">Save Changes</button>
+            <a href="{{ route('dashboard') }}" class="btn btn-light rounded-pill px-4 fw-bold">Back</a>
+        </div>
+    </form>
+</div>
+@endsection
