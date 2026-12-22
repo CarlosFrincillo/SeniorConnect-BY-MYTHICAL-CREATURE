@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -16,7 +17,7 @@ class AuthSimulationController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email',
+            'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6|confirmed',
         ]);
 
@@ -24,12 +25,7 @@ class AuthSimulationController extends Controller
             return back()->withErrors(['email' => 'This email is reserved.'])->withInput();
         }
 
-        $users = session('users', []);
-        if (collect($users)->contains('email', $data['email'])) {
-            return back()->withErrors(['email' => 'Email already registered.'])->withInput();
-        }
-
-        $users[] = [
+        User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
@@ -37,25 +33,21 @@ class AuthSimulationController extends Controller
             'senior_id' => $request->input('senior_id', ''),
             'contact' => $request->input('contact', ''),
             'address' => $request->input('address', ''),
-        ];
-
-        session()->put('users', $users);
+        ]);
 
         return redirect()->route('login')->with('success', 'Registration successful! Please log in.');
     }
 
     public function loginForm()
     {
-        $users = session('users', []);
-        if (!collect($users)->contains('email', 'admin@example.test')) {
-            $users[] = [
+        User::firstOrCreate(
+            ['email' => 'admin@example.test'],
+            [
                 'name' => 'Administrator',
-                'email' => 'admin@example.test',
                 'password' => Hash::make('LabAdmin123!'),
                 'role' => 'admin',
-            ];
-            session()->put('users', $users);
-        }
+            ]
+        );
 
         return view('login');
     }
@@ -67,12 +59,12 @@ class AuthSimulationController extends Controller
             'password' => 'required',
         ]);
 
-        foreach (session('users', []) as $user) {
-            if ($user['email'] === $data['email'] && Hash::check($data['password'], $user['password'])) {
-                $request->session()->regenerate();
-                session()->put('logged_user', array_diff_key($user, ['password' => '']));
-                return redirect()->route('dashboard');
-            }
+        $user = User::where('email', $data['email'])->first();
+
+        if ($user && Hash::check($data['password'], $user->password)) {
+            $request->session()->regenerate();
+            session()->put('logged_user', $user->toArray());
+            return redirect()->route('dashboard');
         }
 
         return back()->withErrors(['email' => 'Invalid email or password.'])->withInput();
@@ -108,18 +100,13 @@ class AuthSimulationController extends Controller
             'address' => 'nullable|string|max:255',
         ]);
 
-        $loggedUser = array_merge(session('logged_user'), $data);
-        $users = session('users', []);
+        $loggedUser = session('logged_user');
+        $user = User::where('email', $loggedUser['email'])->first();
 
-        foreach ($users as $i => $user) {
-            if ($user['email'] === $loggedUser['email']) {
-                $users[$i] = array_merge($user, $data);
-                break;
-            }
+        if ($user) {
+            $user->update($data);
+            session()->put('logged_user', $user->fresh()->toArray());
         }
-
-        session()->put('users', $users);
-        session()->put('logged_user', $loggedUser);
 
         return back()->with('success', 'Record updated.');
     }
