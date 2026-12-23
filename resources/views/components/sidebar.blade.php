@@ -8,33 +8,37 @@
             <small class="text-white-50">{{ session('logged_user.role') === 'admin' ? 'Administrator' : 'Senior Citizen' }}</small>
         </div>
 
-        <nav class="nav flex-column small">
+        <nav class="nav flex-column">
             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <i class="fa-solid fa-house"></i> Dashboard
             </a>
 
             @if(session('logged_user.role') === 'admin')
-                <a href="{{ route('admin.requests.index') }}" class="nav-link {{ request()->routeIs('admin.requests.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-file-circle-check"></i> Manage Requests
-                </a>
-                <a href="{{ route('services') }}" class="nav-link {{ request()->routeIs('services') ? 'active' : '' }}">
-                    <i class="fa-solid fa-hand-holding-heart"></i> Benefits Info
-                </a>
+            <a href="{{ route('admin.requests.index') }}" class="nav-link {{ request()->routeIs('admin.requests.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-inbox"></i> Manage Requests
+            </a>
+            <a href="{{ route('admin.announcements.index') }}" class="nav-link {{ request()->routeIs('admin.announcements.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-bullhorn"></i> Announcements
+            </a>
+            <a href="{{ route('admin.users.index') }}" class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-users"></i> Registered Users
+            </a>
             @else
-                <a href="{{ route('services') }}" class="nav-link {{ request()->routeIs('services') ? 'active' : '' }}">
-                    <i class="fa-solid fa-hand-holding-heart"></i> Benefits & Info
-                </a>
-                <a href="{{ route('requests.create') }}" class="nav-link {{ request()->routeIs('requests.create') ? 'active' : '' }}">
-                    <i class="fa-solid fa-calendar-plus"></i> Request / Schedule
-                </a>
-                <a href="{{ route('requests.index') }}" class="nav-link {{ request()->routeIs('requests.index') ? 'active' : '' }}">
-                    <i class="fa-solid fa-list-check"></i> My Requests
-                </a>
+            <a href="{{ route('requests.index') }}" class="nav-link {{ request()->routeIs('requests.index') ? 'active' : '' }}">
+                <i class="fa-solid fa-file-lines"></i> My Requests
+            </a>
+            <a href="{{ route('requests.create') }}" class="nav-link {{ request()->routeIs('requests.create') ? 'active' : '' }}">
+                <i class="fa-solid fa-circle-plus"></i> New Request
+            </a>
+            <a href="{{ route('announcements.index') }}" class="nav-link {{ request()->routeIs('announcements.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-bullhorn"></i> Announcements
+            </a>
             @endif
 
             <a href="{{ route('profile') }}" class="nav-link {{ request()->routeIs('profile') ? 'active' : '' }}">
-                <i class="fa-solid fa-id-card"></i> My Record
+                <i class="fa-solid fa-user"></i> Profile
             </a>
+            </form>
         </nav>
     </div>
 
