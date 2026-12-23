@@ -18,15 +18,12 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-  protected $fillable = [
-    'name',
-    'email',
-    'password',
-    'role',
-    'senior_id',
-    'contact',
-    'address',
-];
+    protected $fillable = ['name', 'email', 'password', 'role'];
+    public function serviceRequests()
+{
+ return $this->hasMany(ServiceRequest::class);
+}
+
 
 
     /**
