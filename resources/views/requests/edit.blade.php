@@ -3,7 +3,8 @@
 
 @section('content')
 <div class="sc-card bg-white p-4" style="max-width: 680px;">
-    <h4 class="fw-bolder mb-3">Edit Assistance Request</h4>
+    <h4 class="fw-bolder mb-1">Edit Assistance Request</h4>
+    <p class="text-secondary small mb-3">Update the details for Request #{{ $record['id'] }}.</p>
 
     <form method="POST" action="{{ route('requests.update', $record['id']) }}">
         @csrf
