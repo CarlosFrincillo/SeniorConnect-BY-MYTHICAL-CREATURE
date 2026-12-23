@@ -45,5 +45,25 @@
             </div>
         </div>
     </div>
+
+    {{-- Announcements Section --}}
+    <div id="announcements" class="mt-5">
+        <h3 class="fw-bolder mb-3">Latest Announcements</h3>
+
+        @forelse($announcements as $announcement)
+            <div class="bg-white sc-card p-4 mb-3">
+                <h5 class="fw-bold mb-2">{{ $announcement->title }}</h5>
+                <p class="text-secondary mb-2">{{ $announcement->body ?? $announcement->content }}</p>
+                <small class="text-muted">
+                    <i class="fa-regular fa-clock me-1"></i>
+                    Posted {{ $announcement->created_at->diffForHumans() }}
+                </small>
+            </div>
+        @empty
+            <div class="bg-white sc-card p-4 text-center text-muted">
+                No announcements yet.
+            </div>
+        @endforelse
+    </div>
 </div>
 @endsection
