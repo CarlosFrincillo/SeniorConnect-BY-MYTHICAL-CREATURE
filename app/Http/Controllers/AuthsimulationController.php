@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\ServiceRequest;
+use App\Models\Announcement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -16,75 +18,83 @@ class AuthSimulationController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:6|confirmed',
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|email|max:255|unique:users,email',
+            'password' => 'required|string|min:6|confirmed',
         ]);
 
         if (strtolower($data['email']) === 'admin@example.test') {
-            return back()->withErrors(['email' => 'This email is reserved.'])->withInput();
+            return back()->withErrors(['email' => 'Reserved email.'])
+                ->withInput($request->only('name', 'email'));
         }
 
         User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
+            'name'     => $data['name'],
+            'email'    => $data['email'],
             'password' => Hash::make($data['password']),
-            'role' => 'senior',
-            'senior_id' => $request->input('senior_id', ''),
-            'contact' => $request->input('contact', ''),
-            'address' => $request->input('address', ''),
+            'role'     => 'senior',
         ]);
 
-        return redirect()->route('login')->with('success', 'Registration successful! Please log in.');
+        return redirect()->route('login')
+            ->with('success', 'Registration successful!');
     }
 
     public function loginForm()
     {
-        User::firstOrCreate(
-            ['email' => 'admin@example.test'],
-            [
-                'name' => 'Administrator',
-                'password' => Hash::make('LabAdmin123!'),
-                'role' => 'admin',
-            ]
-        );
-
         return view('login');
     }
 
     public function login(Request $request)
     {
         $data = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+            'email'    => 'required|email',
+            'password' => 'required|string',
         ]);
 
         $user = User::where('email', $data['email'])->first();
 
-        if ($user && Hash::check($data['password'], $user->password)) {
-            $request->session()->regenerate();
-            session()->put('logged_user', $user->toArray());
-            return redirect()->route('dashboard');
+        if (!$user || !Hash::check($data['password'], $user->password)) {
+            return back()->withErrors(['email' => 'Invalid credentials.'])
+                ->withInput($request->only('email'));
         }
 
-        return back()->withErrors(['email' => 'Invalid email or password.'])->withInput();
+        $request->session()->regenerate();
+        $request->session()->put('logged_user', [
+            'id'    => $user->id,
+            'name'  => $user->name,
+            'email' => $user->email,
+            'role'  => $user->role,
+        ]);
+
+        return redirect()->route('dashboard');
     }
 
-    public function dashboard()
-    {
-        $user = session('logged_user');
-        if (($user['role'] ?? 'senior') === 'admin') {
-            return redirect()->route('admin.requests.index');
-        }
+    public function dashboard(Request $request)
+{
+    $user = session('logged_user');
+    $query = ServiceRequest::query();
 
-        $myRecords = array_filter(session('requests', []), fn($r) => $r['email'] === $user['email']);
-        $total = count($myRecords);
-        $pending = count(array_filter($myRecords, fn($r) => ($r['status'] ?? '') === 'Pending'));
-        $approved = count(array_filter($myRecords, fn($r) => ($r['status'] ?? '') === 'Approved'));
-        $announcements = session('announcements', []);
-
-        return view('dashboard', compact('user', 'total', 'pending', 'approved', 'announcements'));
+    if (($user['role'] ?? 'senior') !== 'admin') {
+        $query->where('user_id', $user['id']);
     }
+
+    $total = (clone $query)->count();
+    $pending = (clone $query)->where('status', 'Pending')->count();
+    $inProgress = (clone $query)->where('status', 'In Progress')->count();
+    $completed = (clone $query)->whereIn('status', ['Completed', 'Approved'])->count();
+    $announcements = Announcement::latest()->get();
+
+    return view('dashboard', compact(
+        'user', 'total', 'pending', 'inProgress', 'completed', 'announcements'
+    ));
+}
+
+   public function announcements()
+{
+    $announcements = Announcement::latest()->get();
+
+    return view('admin.announcements', compact('announcements'));
+}
 
     public function profile()
     {
@@ -94,28 +104,33 @@ class AuthSimulationController extends Controller
     public function updateProfile(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:100',
+            'name'      => 'required|string|max:100',
             'senior_id' => 'nullable|string|max:50',
-            'contact' => 'nullable|string|max:30',
-            'address' => 'nullable|string|max:255',
+            'contact'   => 'nullable|string|max:30',
+            'address'   => 'nullable|string|max:255',
         ]);
 
-        $loggedUser = session('logged_user');
-        $user = User::where('email', $loggedUser['email'])->first();
+        $loggedUser = array_merge(session('logged_user'), $data);
+        $users = session('users', []);
 
-        if ($user) {
-            $user->update($data);
-            session()->put('logged_user', $user->fresh()->toArray());
+        foreach ($users as $i => $user) {
+            if ($user['email'] === $loggedUser['email']) {
+                $users[$i] = array_merge($user, $data);
+                break;
+            }
         }
+
+        session()->put('users', $users);
+        session()->put('logged_user', $loggedUser);
 
         return back()->with('success', 'Record updated.');
     }
 
     public function logout(Request $request)
     {
-        $request->session()->forget('logged_user');
+        $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'You have logged out.');
+        return redirect()->route('login')->with('success', 'Logged out.');
     }
 }
