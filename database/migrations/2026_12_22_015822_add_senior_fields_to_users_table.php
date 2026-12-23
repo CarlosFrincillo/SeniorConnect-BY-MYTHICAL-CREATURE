@@ -1,29 +1,51 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+namespace App\Models;
 
-return new class extends Migration
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
 {
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
     /**
-     * Run the migrations.
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
      */
-   public function up(): void
+    protected $fillable = ['name', 'email', 'password', 'role'];
+    public function serviceRequests()
 {
-    Schema::table('users', function (Blueprint $table) {
-        $table->string('role')->default('senior')->after('password');
-        $table->string('senior_id')->nullable()->after('role');
-        $table->string('contact')->nullable()->after('senior_id');
-        $table->string('address')->nullable()->after('contact');
-    });
+ return $this->hasMany(ServiceRequest::class);
 }
 
-public function down(): void
-{
-    Schema::table('users', function (Blueprint $table) {
-        $table->dropColumn(['role', 'senior_id', 'contact', 'address']);
-    });
-}
 
-};
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+}
