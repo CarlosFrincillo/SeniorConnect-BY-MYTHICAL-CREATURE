@@ -32,7 +32,16 @@
         <div class="row g-4">
             @if(session()->has('logged_user'))
                 <div class="col-md-3">
-                    @include('components.sidebar')
+                    <div class="sc-sidebar p-3">
+                        @include('components.sidebar')
+
+                        @if(session('logged_user.role') !== 'admin')
+                            <hr class="border-light opacity-25 my-2">
+                            <a href="{{ route('announcements.index') }}" class="nav-link {{ request()->routeIs('announcements.index') ? 'active' : '' }}">
+                                <i class="fa-solid fa-bullhorn"></i> Announcements
+                            </a>
+                        @endif
+                    </div>
                 </div>
             @endif
 
