@@ -22,7 +22,7 @@
             <div class="sc-card bg-pastel-green p-4 h-100">
                 <i class="fa-solid fa-list-check fs-2 text-success mb-2"></i>
                 <h6 class="fw-bolder text-dark mb-1">My Requests ({{ $total }})</h6>
-                <small class="text-secondary">Pending: {{ $pending }} | Approved: {{ $approved }}</small>
+                <small class="text-secondary">Pending: {{ $pending ?? 0 }} | Approved: {{ $approved ?? 0 }}</small>
             </div>
         </a>
     </div>
